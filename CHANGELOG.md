@@ -1,3 +1,9 @@
+## 0.46.1
+
+* Update protocol library with post quantum cryptography support.
+* Update build.reclaimprotocol.org support.
+* Fix the first verification after app start failing with `LateInitializationError`.
+
 ## 0.45.0
 
 * Builder mode no longer requires configuration. When the host does not call

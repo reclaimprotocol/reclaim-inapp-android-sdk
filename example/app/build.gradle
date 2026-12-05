@@ -3,16 +3,6 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-def localProperties = new Properties()
-def localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localPropertiesFile.withReader("UTF-8") { reader ->
-        localProperties.load(reader)
-    }
-}
-def reclaimSdkAppId = System.env.RECLAIM_SDK_APP_ID ?: localProperties.getProperty('reclaimSdk.appId')
-def reclaimSdkAppSecret = System.env.RECLAIM_SDK_APP_SECRET ?: localProperties.getProperty('reclaimSdk.appSecret')
-
 android {
     namespace 'org.reclaimprotocol.inapp_sdk_example'
     compileSdk 37
@@ -31,23 +21,7 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-
-            if (reclaimSdkAppId != null) {
-                resValue "string", "RECLAIM_SDK_APP_ID", reclaimSdkAppId
-            }
-            if (reclaimSdkAppSecret != null) {
-                resValue "string", "RECLAIM_SDK_APP_SECRET", reclaimSdkAppSecret
-            }
-
             signingConfig = signingConfigs.debug
-        }
-        debug {
-            if (reclaimSdkAppId != null) {
-                resValue "string", "RECLAIM_SDK_APP_ID", reclaimSdkAppId
-            }
-            if (reclaimSdkAppSecret != null) {
-                resValue "string", "RECLAIM_SDK_APP_SECRET", reclaimSdkAppSecret
-            }
         }
     }
     compileOptions {
@@ -60,8 +34,6 @@ android {
         }
     }
     buildFeatures {
-        // Off by default since AGP 9; RECLAIM_SDK_APP_ID/SECRET are resValues.
-        resValues true
         compose true
     }
 }
@@ -98,5 +70,5 @@ dependencies {
     debugImplementation libs.androidx.ui.test.manifest
 
     //noinspection UseTomlInstead
-    implementation "org.reclaimprotocol:inapp_sdk:0.45.0"
+    implementation "org.reclaimprotocol:inapp_sdk:0.46.1"
 }

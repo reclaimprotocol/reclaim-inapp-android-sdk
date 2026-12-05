@@ -8,8 +8,10 @@ This SDK allows you to integrate Reclaim's in-app verification process into your
 
 - An Android application source code (Support for Android 5.0 or later).
 - An Android device or emulator running Android 5.0 or later.
-- A Reclaim account where you've created an app and have the App ID (`YOUR_APP_ID`) and App Secret (`YOUR_APP_SECRET`).
-- A provider ID that you've added to your app in [Reclaim Devtools](https://dev.reclaimprotocol.org/).
+- A backend that creates verification sessions with your organization secret
+  (`RECLAIM_ORG_SECRET`) from [Reclaim Builder](https://build.reclaimprotocol.org).
+  The secret stays on your backend; the app never needs it.
+- The ID of the provider to verify.
 
 ## Example
 
@@ -42,7 +44,7 @@ Some projects may require you to add the repositories to the root `build.gradle`
 Next, add the following to your app level `build.gradle` file:
 
 ```groovy
-implementation "org.reclaimprotocol:inapp_sdk:0.45.0"
+implementation "org.reclaimprotocol:inapp_sdk:0.46.1"
 ```
 
 Add the following to your app level `AndroidManifest.xml` file under the `<application>` tag:
@@ -55,10 +57,6 @@ Add the following to your app level `AndroidManifest.xml` file under the `<appli
     android:hardwareAccelerated="true"
     android:windowSoftInputMode="adjustResize"
     />
-<meta-data android:name="org.reclaimprotocol.inapp_sdk.APP_ID"
-    android:value="<YOUR_RECLAIM_APP_ID>" />
-<meta-data android:name="org.reclaimprotocol.inapp_sdk.APP_SECRET"
-    android:value="<YOUR_RECLAIM_APP_SECRET>" />
 ```
 
 Add the following permission in your app's AndroidManifest.xml
@@ -86,71 +84,10 @@ Add the following permission in your app's AndroidManifest.xml
 
 ## Usage
 
-To use ReclaimInAppSdk in your project, follow these steps:
+Your backend creates a verification session, and your app opens the session's
+`verificationUrl`. The app needs no app ID, app secret, or configuration.
 
-1. Import the ReclaimInAppSdk module into your Kotlin/Java file.
-
-```kotlin
-import org.reclaimprotocol.inapp_sdk.ReclaimVerification
-```
-
-2. Create a request object.
-
-```kotlin
-val request = ReclaimVerification.Request(
-        appId = "YOUR_APP_ID",
-        secret = "YOUR_APP_SECRET",
-        providerId = "YOUR_PROVIDER_ID"
-    )
-```
-
-Or if you have added the APP_ID and APP_SECRET metadata to your AndroidManifest.xml file, you can create the request object using the `ReclaimVerification.Request.fromManifestMetaData` method.
-
-```kotlin
-    val request = ReclaimVerification.Request.fromManifestMetaData(
-        context = context,
-        providerId = "YOUR_PROVIDER_ID"
-    )
-```
-
-3. Start the verification flow.
-
-
-```kotlin
-ReclaimVerification.startVerification(
-    context = context,
-    request = request,
-    handler = object : ReclaimVerification.ResultHandler {
-        override fun onException(exception: ReclaimVerification.ReclaimVerificationException) {
-            Log.e("MainActivity", "Something went wrong", exception)
-            val reason = when (exception) {
-                is ReclaimVerification.ReclaimVerificationException.Failed -> "Failed because: ${exception.reason}"
-                is ReclaimVerification.ReclaimVerificationException.Cancelled -> "Verification cancelled"
-                is ReclaimVerification.ReclaimVerificationException.Dismissed -> "Dismissed by user"
-                is ReclaimVerification.ReclaimVerificationException.SessionExpired -> "Session expired"
-            }
-            Log.d("MainActivity", "reason: $reason")
-        }
-
-        override fun onResponse(response: ReclaimVerification.Response) {
-            Log.d("MainActivity", response.toString())
-        }
-    }
-)
-```
-
-The returned result `ReclaimVerification.ResultHandler.onResponse` in is a `ReclaimVerification.Response` object. This object contains a response that has proofs, exception, and the sessionId if the verification is successful.
-
-If the verification is cancelled or failed, the handler's `ReclaimVerification.ResultHandler.onException` method is called with a `ReclaimVerification.ReclaimVerificationException` object.
-
-For a complete example, see the [Reclaim Compose Example - Android](example/README.md).
-
-### Builder mode
-
-With Builder, your backend creates a verification session and your app opens
-it. The app needs no app secret and no configuration.
-
-#### 1. Create the session on your backend
+### 1. Create the session on your backend
 
 Create one session per verification, with `verificationClientUrl` set to the
 in-app SDK's client, `https://build.reclaimprotocol.org/share/inapp-sdk`. Keep
@@ -197,7 +134,7 @@ The verified result is delivered to your backend's callback subscription, not
 returned by the app. Receive it with `reclaim.results.receive(...)` from the
 same package.
 
-#### 2. Open it in the app
+### 2. Open it in the app
 
 Pass the returned `verificationUrl` to `startVerificationFromUrl`:
 
@@ -237,7 +174,7 @@ ReclaimVerification.startVerificationFromJson(
 - A Builder link or JSON without a `sessionId`, or a Builder request that
   fails, reports `onException`. It never falls back to the legacy flow.
 
-#### Optional: another Builder deployment or Verification Client
+### Optional: another Builder deployment or Verification Client
 
 To use another Builder deployment or a Verification Client registered for your
 app, configure it once before opening a Builder link:
@@ -256,6 +193,81 @@ ReclaimVerification.setBuilderModeOverrides(
 
 `ReclaimVerification.clearAllOverrides` restores the defaults.
 
+## Legacy: App ID and App Secret
+
+Apps that integrated before Builder start verifications with an App ID and App
+Secret from [Reclaim Devtools](https://dev.reclaimprotocol.org/). This flow
+ships the App Secret inside the app. Use Builder for new integrations.
+
+The steps are:
+
+1. Import the ReclaimInAppSdk module into your Kotlin/Java file.
+
+```kotlin
+import org.reclaimprotocol.inapp_sdk.ReclaimVerification
+```
+
+2. Create a request object.
+
+```kotlin
+val request = ReclaimVerification.Request(
+        appId = "YOUR_APP_ID",
+        secret = "YOUR_APP_SECRET",
+        providerId = "YOUR_PROVIDER_ID"
+    )
+```
+
+Or add the App ID and App Secret to your `AndroidManifest.xml` file under the
+`<application>` tag:
+
+```xml
+<meta-data android:name="org.reclaimprotocol.inapp_sdk.APP_ID"
+    android:value="<YOUR_RECLAIM_APP_ID>" />
+<meta-data android:name="org.reclaimprotocol.inapp_sdk.APP_SECRET"
+    android:value="<YOUR_RECLAIM_APP_SECRET>" />
+```
+
+Then create the request object with `ReclaimVerification.Request.fromManifestMetaData`:
+
+```kotlin
+    val request = ReclaimVerification.Request.fromManifestMetaData(
+        context = context,
+        providerId = "YOUR_PROVIDER_ID"
+    )
+```
+
+3. Start the verification flow.
+
+
+```kotlin
+ReclaimVerification.startVerification(
+    context = context,
+    request = request,
+    handler = object : ReclaimVerification.ResultHandler {
+        override fun onException(exception: ReclaimVerification.ReclaimVerificationException) {
+            Log.e("MainActivity", "Something went wrong", exception)
+            val reason = when (exception) {
+                is ReclaimVerification.ReclaimVerificationException.Failed -> "Failed because: ${exception.reason}"
+                is ReclaimVerification.ReclaimVerificationException.Cancelled -> "Verification cancelled"
+                is ReclaimVerification.ReclaimVerificationException.Dismissed -> "Dismissed by user"
+                is ReclaimVerification.ReclaimVerificationException.SessionExpired -> "Session expired"
+            }
+            Log.d("MainActivity", "reason: $reason")
+        }
+
+        override fun onResponse(response: ReclaimVerification.Response) {
+            Log.d("MainActivity", response.toString())
+        }
+    }
+)
+```
+
+The returned result `ReclaimVerification.ResultHandler.onResponse` in is a `ReclaimVerification.Response` object. This object contains a response that has proofs, exception, and the sessionId if the verification is successful.
+
+If the verification is cancelled or failed, the handler's `ReclaimVerification.ResultHandler.onException` method is called with a `ReclaimVerification.ReclaimVerificationException` object.
+
+For a complete example, see the [Reclaim Compose Example - Android](example/README.md).
+
 ## Troubleshooting
 
 ### Cronet errors on android without play services
@@ -265,6 +277,6 @@ To fix this, you need to use embedded cronet in your android app by adding the f
 dependencies {
     // ... other dependencies (not shown for brevity)
     // Use embedded cronet
-    implementation("org.chromium.net:cronet-embedded:141.7340.3")
+    implementation("org.chromium.net:cronet-embedded:143.7445.0")
 }
 ```
