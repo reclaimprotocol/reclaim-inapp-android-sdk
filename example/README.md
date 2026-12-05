@@ -1,21 +1,19 @@
 # Reclaim Compose Example - Android
 
-This is a complete example of how to use the Reclaim InApp SDK in an Android application. This example is also using Jetpack Compose.
+An example Android app, built with Jetpack Compose, that starts a Reclaim
+verification from a Builder session URL.
 
 ## Prerequisites
 
-- You have an app in Reclaim Devtools.
-- You have added a provider to your app in Reclaim Devtools.
-- You have the appId and secret from Reclaim Devtools.
+- A verification session created for the in-app SDK. Create it from your
+  backend, or with `curl`, using your organization secret from
+  [Reclaim Builder](https://build.reclaimprotocol.org). See
+  [Create the session on your backend](../README.md#1-create-the-session-on-your-backend).
 
-## Setup
+## Run the example
 
-1. The example project has placeholder values for app id and secret in the metadata element of the AndroidManifest.xml file. Update them with the correct values as per your project from Reclaim Devtools.
+1. Build the project and run it on a device or emulator.
+2. Paste the session's `verificationUrl` and tap **Start Verification**.
 
-```xml
-<meta-data android:name="org.reclaimprotocol.inapp_sdk.APP_ID"
-    android:value="<YOUR_RECLAIM_APP_ID>" />
-<meta-data android:name="org.reclaimprotocol.inapp_sdk.APP_SECRET"
-    android:value="<YOUR_RECLAIM_APP_SECRET>" />
-```
-2. Build the project and run on a device or simulator.
+The app needs no App ID or App Secret. Your backend receives the verified
+result through its callback subscription.
